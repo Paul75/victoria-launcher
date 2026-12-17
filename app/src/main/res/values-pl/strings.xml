@@ -485,4 +485,24 @@
     <string name="private_space_settings_failed">Nie udało się otworzyć ustawień przestrzeni prywatnej</string>
     <string name="settings_release_to_launch">Puść, aby otworzyć</string>
     <string name="settings_release_to_launch_detail">Przesuń palec z liter na aplikacje i puść go na jednej, aby ją otworzyć</string>
+    <string name="action_show_only_when">Pokazuj tylko, gdy…</string>
+    <string name="context_rule_hint">Widoczne, gdy spełniony jest którykolwiek zaznaczony warunek; przez resztę czasu ukryte na ekranie głównym. Edycja układu zawsze je pokazuje.</string>
+    <string name="context_rule_vpn">VPN jest włączony</string>
+    <string name="context_rule_bluetooth">Urządzenie Bluetooth jest połączone</string>
+    <string name="context_rule_wifi">W sieci Wi-Fi</string>
+    <string name="context_rule_allow_bluetooth">Zezwól na dostęp do Bluetooth</string>
+    <string name="context_rule_any_device">Dowolne urządzenie</string>
+    <string name="context_rule_no_devices">Brak sparowanych urządzeń</string>
+    <string name="context_rule_wifi_why">Android podaje aplikacjom nazwę sieci Wi-Fi tylko wtedy, gdy mają dostęp do lokalizacji, a lokalizacja jest włączona. Victoria nie używa jej do niczego innego.</string>
+    <string name="context_rule_allow_location">Zezwól na dostęp do lokalizacji</string>
+    <string name="context_rule_wifi_name">Nazwy sieci, po jednej w wierszu</string>
+    <string name="settings_external_switches">Przełączniki dla innych aplikacji</string>
+    <string name="settings_external_switches_detail">Pozwala aplikacjom takim jak Tasker pokazywać i ukrywać ulubione ustawione na Pokazuj tylko, gdy… → Włączone przez inną aplikację. Może to zrobić tylko aplikacja z kluczem poniżej.</string>
+    <string name="settings_external_switches_key">Klucz: %1$s</string>
+    <string name="settings_external_switches_copy">Kopiuj klucz</string>
+    <string name="settings_external_switches_new_key">Nowy klucz</string>
+    <string name="settings_external_switches_how">W Taskerze użyj Send Intent: Action dev.victorialauncher.SET_SWITCH, Package dev.victorialauncher, Target Broadcast Receiver, Extras name:…, state:on/off/toggle, key:…</string>
+    <string name="context_rule_switch">Włączone przez inną aplikację</string>
+    <string name="context_rule_switch_why">Aplikacja taka jak Tasker włącza to i wyłącza. Skonfiguruj w Ustawienia → Ekran Główny → Przełączniki dla innych aplikacji.</string>
+    <string name="context_rule_switch_name">Nazwa przełącznika</string>
 </resources>

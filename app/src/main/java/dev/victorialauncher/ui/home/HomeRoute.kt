@@ -59,6 +59,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import dev.victorialauncher.TypedKey
 import dev.victorialauncher.VictoriaApp
+import dev.victorialauncher.data.ContextMonitor
+import dev.victorialauncher.data.ContextState
 import dev.victorialauncher.data.AppInfo
 import dev.victorialauncher.data.EntryKind
 import dev.victorialauncher.data.restoreConcealed
@@ -313,6 +315,22 @@ fun HomeRoute(
     val homeLayoutRaw by app.prefs.homeLayout.collectAsState(initial = null)
     val loneWidgetHeights by app.prefs.loneWidgetHeights.collectAsState(initial = emptyMap())
     val azClearOfWidgets by app.prefs.azClearOfWidgets.collectAsState(initial = true)
+    val contextRules by app.prefs.contextRules.collectAsState(initial = emptyMap())
+    val switchesOn by app.prefs.externalSwitchesOn.collectAsState(initial = emptySet())
+    val switchesEnabled by app.prefs.externalSwitchesEnabled.collectAsState(initial = false)
+    var contextRuleFor by remember { mutableStateOf<FavoriteEntry?>(null) }
+    // Asked again on every return, since a permission can be taken away in system settings.
+    var contextPermissionTick by remember { mutableIntStateOf(0) }
+    val contextRulesInUse = remember(contextRules) { contextRules.values.flatten() }
+    val contextWatchKey = remember(contextRulesInUse, contextPermissionTick) {
+        Triple(
+            contextRulesInUse.map { it::class }.toSet(),
+            ContextMonitor.hasBluetoothPermission(context),
+            ContextMonitor.hasWifiNamePermission(context),
+        )
+    }
+    val contextState by remember(contextWatchKey) { ContextMonitor.watch(context, contextRulesInUse) }
+        .collectAsState(initial = ContextState())
     // Enough height for every letter to be worth aiming at. Counted per letter rather than set
     // as one number, since an alphabet with accents in it has more letters to find room for.
     val minBandHeightPx = with(LocalDensity.current) {
@@ -563,7 +581,10 @@ fun HomeRoute(
                 // later departure.
                 Lifecycle.Event.ON_PAUSE ->
                     if (keepListThroughPause) keepListThroughPause = false else closeAppList(snap = true)
-                Lifecycle.Event.ON_RESUME -> keepListThroughPause = false
+                Lifecycle.Event.ON_RESUME -> {
+                    keepListThroughPause = false
+                    contextPermissionTick++
+                }
                 else -> Unit
             }
         }
@@ -759,7 +780,15 @@ fun HomeRoute(
                 onCornerButtonBounds = { cornerButtonBounds = it },
                 favoritesReorderable = settings.favoritesSource == FavoritesSource.MANUAL,
                 shortcutSwipe = settings.shortcutSwipe,
-                favorites = favorites,
+                // Edit layout shows every favorite, so one waiting on its network can still be moved.
+                favorites = if (homeEditMode || contextRules.isEmpty()) {
+                    favorites
+                } else {
+                    // Switches left on stop counting the moment other apps are no longer allowed to flip them.
+                    val state = contextState.copy(switches = if (switchesEnabled) switchesOn else emptySet())
+                    favorites.filter { entry -> contextRules[entry.token]?.any { it.holds(state) } ?: true }
+                },
+                onShowOnlyWhen = { contextRuleFor = it },
                 nameOverrides = nameOverrides,
                 iconSizeDp = settings.iconSizeDp,
                 labelSizeSp = settings.labelSizeSp,
@@ -1134,6 +1163,21 @@ fun HomeRoute(
                 modifier = Modifier.align(
                     if (scrub.side == EdgeSide.LEFT) Alignment.CenterStart else Alignment.CenterEnd
                 ),
+            )
+        }
+
+        contextRuleFor?.let { entry ->
+            ContextRuleDialog(
+                label = when (entry) {
+                    is FavoriteEntry.App -> nameOverrides[entry.app.key] ?: entry.app.label
+                    is FavoriteEntry.FolderRef -> entry.folder.name
+                },
+                current = contextRules[entry.token].orEmpty(),
+                onConfirm = { rules ->
+                    contextRuleFor = null
+                    scope.launch { app.prefs.setContextRules(entry.token, rules) }
+                },
+                onDismiss = { contextRuleFor = null },
             )
         }
 

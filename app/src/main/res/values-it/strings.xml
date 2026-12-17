@@ -478,4 +478,24 @@
     <string name="settings_release_to_launch_detail">Scorri dalla barra A-Z verso le app e solleva il dito sull’app che vuoi aprire.</string>
     <string name="settings_sort_by_color">Ordina per colore dell’icona</string>
     <string name="settings_sort_by_color_detail">Ordina le app per colore dell’icona e sostituisce la barra A-Z con una barra di colori: prima quelli dell’arcobaleno, poi dal bianco al nero.</string>
+    <string name="action_show_only_when">Mostra solo quando…</string>
+    <string name="context_rule_hint">Visibile finché vale una qualsiasi delle condizioni spuntate, nascosto dalla schermata Home per il resto del tempo. Modifica layout lo mostra sempre.</string>
+    <string name="context_rule_vpn">È attiva una VPN</string>
+    <string name="context_rule_bluetooth">È connesso un dispositivo Bluetooth</string>
+    <string name="context_rule_wifi">Su una rete Wi-Fi</string>
+    <string name="context_rule_allow_bluetooth">Consenti accesso Bluetooth</string>
+    <string name="context_rule_any_device">Qualsiasi dispositivo</string>
+    <string name="context_rule_no_devices">Nessun dispositivo associato</string>
+    <string name="context_rule_wifi_why">Android comunica il nome di una rete Wi-Fi solo alle app con accesso alla posizione, e con la posizione attiva. Victoria non lo usa per nient\'altro.</string>
+    <string name="context_rule_allow_location">Consenti accesso alla posizione</string>
+    <string name="context_rule_wifi_name">Nomi delle reti, uno per riga</string>
+    <string name="settings_external_switches">Interruttori per altre app</string>
+    <string name="settings_external_switches_detail">Permette ad app come Tasker di mostrare e nascondere i preferiti impostati su Mostra solo quando… → Attivato da un\'altra app. Può farlo solo un\'app che ha la chiave qui sotto.</string>
+    <string name="settings_external_switches_key">Chiave: %1$s</string>
+    <string name="settings_external_switches_copy">Copia chiave</string>
+    <string name="settings_external_switches_new_key">Nuova chiave</string>
+    <string name="settings_external_switches_how">In Tasker, usa Send Intent: Action dev.victorialauncher.SET_SWITCH, Package dev.victorialauncher, Target Broadcast Receiver, Extras name:…, state:on/off/toggle, key:…</string>
+    <string name="context_rule_switch">Attivato da un\'altra app</string>
+    <string name="context_rule_switch_why">Un\'app come Tasker lo attiva e disattiva. Configuralo in Impostazioni → Schermata Home → Interruttori per altre app.</string>
+    <string name="context_rule_switch_name">Nome dell\'interruttore</string>
 </resources>

@@ -494,4 +494,24 @@
     <string name="settings_release_to_launch_detail">Llithrwch o\'r llythrennau i\'r apiau a gollyngwch ar un i\'w agor</string>
     <string name="settings_sort_by_color">Trefnu yn ôl lliw eicon</string>
     <string name="settings_sort_by_color_detail">Yn rhestru\'r apiau yn ôl lliw eu heiconau, gyda stribed lliw yn lle A–Z: yr enfys, yna o wyn i ddu</string>
+    <string name="action_show_only_when">Dangos dim ond pan…</string>
+    <string name="context_rule_hint">Yn dangos tra bo unrhyw un wedi\'i dicio yn wir, ac wedi\'i guddio o\'r sgrin gartref weddill yr amser. Mae Golygu\'r cynllun bob amser yn ei ddangos.</string>
+    <string name="context_rule_vpn">Mae VPN ymlaen</string>
+    <string name="context_rule_bluetooth">Mae dyfais Bluetooth wedi\'i chysylltu</string>
+    <string name="context_rule_wifi">Ar rwydwaith Wi-Fi</string>
+    <string name="context_rule_allow_bluetooth">Caniatáu mynediad Bluetooth</string>
+    <string name="context_rule_any_device">Unrhyw ddyfais</string>
+    <string name="context_rule_no_devices">Dim dyfeisiau wedi\'u paru</string>
+    <string name="context_rule_wifi_why">Dim ond os oes ganddynt fynediad at leoliad a bod lleoliad ymlaen y mae Android yn dweud enw rhwydwaith Wi-Fi wrth apiau. Nid yw Victoria yn ei ddefnyddio i ddim arall.</string>
+    <string name="context_rule_allow_location">Caniatáu mynediad at leoliad</string>
+    <string name="context_rule_wifi_name">Enwau rhwydweithiau, un i bob llinell</string>
+    <string name="settings_external_switches">Switshys i apiau eraill</string>
+    <string name="settings_external_switches_detail">Yn gadael i apiau fel Tasker ddangos a chuddio ffefrynnau sydd wedi\'u gosod i Dangos dim ond pan… → Wedi\'i droi ymlaen gan ap arall. Dim ond ap sydd â\'r allwedd isod all wneud hynny.</string>
+    <string name="settings_external_switches_key">Allwedd: %1$s</string>
+    <string name="settings_external_switches_copy">Copïo\'r allwedd</string>
+    <string name="settings_external_switches_new_key">Allwedd newydd</string>
+    <string name="settings_external_switches_how">Yn Tasker, defnyddiwch Send Intent: Action dev.victorialauncher.SET_SWITCH, Package dev.victorialauncher, Target Broadcast Receiver, Extras name:…, state:on/off/toggle, key:…</string>
+    <string name="context_rule_switch">Wedi\'i droi ymlaen gan ap arall</string>
+    <string name="context_rule_switch_why">Mae ap fel Tasker yn troi hwn ymlaen ac i ffwrdd. Gosodwch ef yn Gosodiadau → Sgrin gartref → Switshys i apiau eraill.</string>
+    <string name="context_rule_switch_name">Enw\'r switsh</string>
 </resources>
