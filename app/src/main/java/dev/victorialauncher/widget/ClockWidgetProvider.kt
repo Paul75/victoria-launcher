@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dev.victorialauncher.widget
 
+import androidx.core.graphics.ColorUtils
+import android.os.Build
+import kotlin.math.roundToInt
+import androidx.core.graphics.drawable.toBitmap
+import androidx.core.content.ContextCompat
+import androidx.annotation.DrawableRes
+import android.graphics.Color
+import android.graphics.Bitmap
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -88,7 +96,7 @@ class ClockWidgetProvider : AppWidgetProvider() {
             fun gap(dp: Int) = (dp * density).toInt()
             val views = RemoteViews(context.packageName, R.layout.widget_clock).apply {
                 setViewPadding(R.id.widget_date, 0, gap(config.dateGapDp), 0, 0)
-                setViewPadding(R.id.widget_weather, 0, gap(config.weatherGapDp), 0, 0)
+                setViewPadding(R.id.widget_weather_row, 0, gap(config.weatherGapDp), 0, 0)
                 setViewPadding(R.id.widget_notifications, 0, gap(config.notificationsGapDp), 0, 0)
                 setViewPadding(R.id.widget_battery, 0, gap(config.batteryGapDp), 0, 0)
                 when (config.hourFormat) {
@@ -107,6 +115,18 @@ class ClockWidgetProvider : AppWidgetProvider() {
                 }
                 setTextViewTextSize(R.id.widget_time, TypedValue.COMPLEX_UNIT_SP, config.timeSizeSp.toFloat())
                 setTextColor(R.id.widget_time, config.colorAt(config.timeOpacity))
+
+                val styleLayout = config.clockStyle.layout
+                if (styleLayout == null) {
+                    setViewVisibility(R.id.widget_time, View.VISIBLE)
+                    setViewVisibility(R.id.widget_time_styled, View.GONE)
+                    removeAllViews(R.id.widget_time_styled)
+                } else {
+                    setViewVisibility(R.id.widget_time, View.GONE)
+                    setViewVisibility(R.id.widget_time_styled, View.VISIBLE)
+                    removeAllViews(R.id.widget_time_styled)
+                    addView(R.id.widget_time_styled, styledTime(context, config, styleLayout))
+                }
 
                 val date = config.datePattern
                 if (date == null) {
@@ -134,9 +154,18 @@ class ClockWidgetProvider : AppWidgetProvider() {
                 // Whatever another app last told us, if it is recent enough to still be true.
                 val weather = if (config.showWeather) ClockWidgetWeather.current(context) else null
                 if (weather == null) {
-                    setViewVisibility(R.id.widget_weather, View.GONE)
+                    setViewVisibility(R.id.widget_weather_row, View.GONE)
                 } else {
-                    setViewVisibility(R.id.widget_weather, View.VISIBLE)
+                    setViewVisibility(R.id.widget_weather_row, View.VISIBLE)
+                    val icon = ClockWidgetWeather.icon(weather, config.weatherIcons)?.let { res ->
+                        weatherIconBitmap(context, res, config.weatherSizeSp, config.colorAt(config.weatherOpacity), config.weatherIcons)
+                    }
+                    if (icon == null) {
+                        setViewVisibility(R.id.widget_weather_icon, View.GONE)
+                    } else {
+                        setImageViewBitmap(R.id.widget_weather_icon, icon)
+                        setViewVisibility(R.id.widget_weather_icon, View.VISIBLE)
+                    }
                     setTextViewText(
                         R.id.widget_weather,
                         ClockWidgetWeather.formatted(weather, config.weatherFahrenheit),
@@ -231,13 +260,14 @@ class ClockWidgetProvider : AppWidgetProvider() {
                 }
 
                 setOnClickPendingIntent(R.id.widget_time, open(context, clockIntent(context), widgetId * 3))
+                setOnClickPendingIntent(R.id.widget_time_styled, open(context, clockIntent(context), widgetId * 3))
                 setOnClickPendingIntent(R.id.widget_date, open(context, calendarIntent(), widgetId * 3 + 1))
                 setOnClickPendingIntent(R.id.widget_battery, open(context, batteryIntent(context), widgetId * 3 + 2))
                 // Only where there is somewhere to go. A row that looks tappable and does
                 // nothing is worse than one that plainly is not.
                 val weatherTarget = config.weatherPackage?.let { launchIntentFor(context, it) }
                 setOnClickPendingIntent(
-                    R.id.widget_weather,
+                    R.id.widget_weather_row,
                     weatherTarget?.let { open(context, it, widgetId * 4 + 3) },
                 )
             }
@@ -298,4 +328,70 @@ class ClockWidgetProvider : AppWidgetProvider() {
             .setData(CalendarContract.CONTENT_URI.buildUpon().appendPath("time").build())
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
+}
+
+/**
+ * The weather icon at the weather text's size. Outline icons take the text's color and
+ * opacity; color ones keep their own colors and take only the opacity.
+ */
+private fun weatherIconBitmap(
+    context: Context,
+    @DrawableRes res: Int,
+    textSizeSp: Int,
+    textColor: Int,
+    style: ClockWidgetConfig.WeatherIcons,
+): Bitmap? = runCatching {
+    val px = TypedValue.applyDimension(
+        TypedValue.COMPLEX_UNIT_SP, textSizeSp * 1.3f, context.resources.displayMetrics,
+    ).roundToInt().coerceIn(8, 512)
+    val drawable = ContextCompat.getDrawable(context, res)?.mutate() ?: return@runCatching null
+    if (style == ClockWidgetConfig.WeatherIcons.OUTLINE) {
+        drawable.setTint(textColor)
+    } else {
+        drawable.alpha = Color.alpha(textColor)
+    }
+    drawable.toBitmap(px, px)
+}.getOrNull()
+
+/**
+ * The time in one of the picked styles (#242): hours and minutes as two clocks, so the minutes
+ * can take an accent. A forced 12 or 24 hours gives both formats the same pattern, as the
+ * plain clock does, and seconds ride along with the minutes.
+ */
+private fun styledTime(context: Context, config: ClockWidgetConfig, layout: Int): RemoteViews =
+    RemoteViews(context.packageName, layout).apply {
+        val (hours12, hours24) = when (config.hourFormat) {
+            ClockWidgetConfig.HourFormat.SYSTEM -> "h" to "HH"
+            ClockWidgetConfig.HourFormat.TWELVE -> "h" to "h"
+            ClockWidgetConfig.HourFormat.TWENTY_FOUR -> "HH" to "HH"
+        }
+        val minutes = if (config.showSeconds) "mm:ss" else "mm"
+        setCharSequence(R.id.clock_hours, "setFormat12Hour", hours12)
+        setCharSequence(R.id.clock_hours, "setFormat24Hour", hours24)
+        setCharSequence(R.id.clock_minutes, "setFormat12Hour", minutes)
+        setCharSequence(R.id.clock_minutes, "setFormat24Hour", minutes)
+        val size = config.timeSizeSp.toFloat()
+        val hoursColor = config.colorAt(config.timeOpacity)
+        listOf(R.id.clock_hours, R.id.clock_sep, R.id.clock_minutes).forEach {
+            setTextViewTextSize(it, TypedValue.COMPLEX_UNIT_SP, size)
+            setTextColor(it, hoursColor)
+        }
+        setTextColor(R.id.clock_minutes, minutesColor(context, config, hoursColor))
+    }
+
+/**
+ * The system theme's accent, light on light text and deep on dark, so it reads on the same
+ * wallpaper the text was chosen for. Before Android 12 there is no theme to follow.
+ */
+private fun minutesColor(context: Context, config: ClockWidgetConfig, hoursColor: Int): Int {
+    val base = when (config.minutesColor) {
+        ClockWidgetConfig.MinutesColor.SAME -> return hoursColor
+        ClockWidgetConfig.MinutesColor.ACCENT -> config.accentColor
+        ClockWidgetConfig.MinutesColor.SYSTEM -> {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return hoursColor
+            val lightText = ColorUtils.calculateLuminance(config.textColor) > 0.5
+            context.getColor(if (lightText) android.R.color.system_accent1_200 else android.R.color.system_accent1_600)
+        }
+    }
+    return ClockWidgetConfig.opacityOf(base, config.timeOpacity)
 }

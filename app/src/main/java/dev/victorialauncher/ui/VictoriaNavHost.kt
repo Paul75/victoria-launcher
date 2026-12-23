@@ -340,6 +340,7 @@ fun VictoriaNavHost(
     val nowPlayingHeightDp by app.prefs.nowPlayingHeightDp.collectAsState(initial = 64)
     val homePaddings by app.prefs.homePaddings.collectAsState(initial = HomePaddings.Default)
     val edgeSide by app.prefs.edgeSide.collectAsState(initial = EdgeSide.RIGHT)
+    val stripMirror by app.prefs.stripMirror.collectAsState(initial = false)
     val scrubStyle by app.prefs.scrubStyle.collectAsState(initial = ScrubStyle.BELL)
     val scrubBubbleShape by app.prefs.scrubBubbleShape.collectAsState(initial = ScrubBubbleShape.ROUNDED)
     val scrubReachPercent by app.prefs.scrubReachPercent.collectAsState(initial = 100)
@@ -436,6 +437,7 @@ fun VictoriaNavHost(
     val hasCustomFavoritesTop by app.prefs.hasCustomFavoritesTop.collectAsState(initial = true)
     var settingsTick by remember { mutableIntStateOf(0) }
     val contentColor = rememberContentColor(textColorMode, textColorCustom)
+    val homeIconOverrides by app.prefs.homeIconOverrides.collectAsState(initial = emptyMap())
 
     // The status bar icons were always light, which a light wallpaper swallows (#229). Over the
     // home screen they take the text's lead; over the settings screens, the theme's. The
@@ -593,6 +595,7 @@ fun VictoriaNavHost(
         nowPlayingHeightDp = nowPlayingHeightDp,
         nowPlayingEnabled = nowPlayingEnabled,
         edgeSide = edgeSide,
+        stripMirror = stripMirror,
         scrubStyle = scrubStyle,
         scrubBubbleShape = scrubBubbleShape,
         scrubReachPercent = scrubReachPercent,
@@ -660,6 +663,7 @@ fun VictoriaNavHost(
     )
 
     var pendingIconTarget by remember { mutableStateOf<String?>(null) }
+    var pendingIconHomeOnly by remember { mutableStateOf(false) }
 
     val pickImageLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         val target = pendingIconTarget
@@ -671,6 +675,8 @@ fun VictoriaNavHost(
             scope.launch {
                 if (folderId != null) {
                     app.prefs.setFolderIcon(folderId, uri.toString())
+                } else if (pendingIconHomeOnly) {
+                    app.prefs.setHomeIconOverride(target, uri.toString())
                 } else {
                     app.prefs.setIconOverride(target, uri.toString())
                 }
@@ -1293,10 +1299,15 @@ fun VictoriaNavHost(
                 else -> nameOverrides[key] ?: targetApp?.label.orEmpty()
             }
 
+            // Starts on whichever icon the app already has its own of, so Reset clears that one.
+            var homeOnly by rememberSaveable { mutableStateOf(key in homeIconOverrides) }
+
             fun applyIcon(value: String?) {
                 scope.launch {
                     if (folderId != null) {
                         app.prefs.setFolderIcon(folderId, value)
+                    } else if (homeOnly) {
+                        app.prefs.setHomeIconOverride(key, value)
                     } else {
                         app.prefs.setIconOverride(key, value)
                     }
@@ -1311,6 +1322,7 @@ fun VictoriaNavHost(
                 },
                 onPickFromGallery = {
                     pendingIconTarget = key
+                    pendingIconHomeOnly = homeOnly && folderId == null
                     pickImageLauncher.launch(arrayOf("image/*"))
                 },
                 onResetIcon = {
@@ -1318,6 +1330,8 @@ fun VictoriaNavHost(
                     navController.popBackStack()
                 },
                 onBack = { navController.popBackStack() },
+                homeOnly = homeOnly.takeIf { folderId == null },
+                onHomeOnlyChange = { homeOnly = it },
             )
         }
     }

@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dev.victorialauncher.ui.home
 
+import androidx.core.content.ContextCompat
+import android.content.IntentFilter
+import android.content.Intent
+import android.content.Context
+import android.content.BroadcastReceiver
 import dev.victorialauncher.ui.common.topBarInsets
 import android.widget.Toast
 import androidx.compose.animation.core.Animatable
@@ -229,6 +234,8 @@ fun HomeScreen(
     edgeZoneExtentDp: Int,
     /** Bumped when HOME is pressed on a home screen already showing. */
     homeIntentTick: Int,
+    /** Back to the top when the screen goes off, so unlocking finds it there too (#239). */
+    scrollTopOnLock: Boolean = true,
     /** Whether opening an app from inside a folder closes the folder behind it. */
     closeFolderOnLaunch: Boolean,
     /** Opening a folder here closes the others, and whatever is open inside them (#196). */
@@ -300,6 +307,9 @@ fun HomeScreen(
     homeLayoutRaw: String? = null,
     loneWidgetHeights: Map<Int, Int> = emptyMap(),
     onSetLoneWidgetHeight: (Int, Int) -> Unit = { _, _ -> },
+    /** Side padding and shift of a widget on its own, by id (#235); absent ones use the shared values. */
+    loneWidgetSides: Map<Int, Pair<Int, Int>> = emptyMap(),
+    onSetLoneWidgetSides: (id: Int, paddingDp: Int, offsetXDp: Int) -> Unit = { _, _, _ -> },
     onSetWidgetLone: (Int, Boolean) -> Unit = { _, _ -> },
     /** Where the widgets and Now Playing are on screen, for the strip to keep clear of (#209). */
     onBlocksChanged: (List<Pair<Float, Float>>) -> Unit = {},
@@ -641,6 +651,21 @@ fun HomeScreen(
                 ),
             )
         }
+    }
+
+    // Done as the screen goes dark rather than at unlock, so the jump is never seen.
+    val lockContext = LocalContext.current
+    DisposableEffect(scrollTopOnLock, lockContext) {
+        if (!scrollTopOnLock) return@DisposableEffect onDispose {}
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(c: Context, intent: Intent) {
+                scope.launch { offsetY.snapTo(0f) }
+            }
+        }
+        ContextCompat.registerReceiver(
+            lockContext, receiver, IntentFilter(Intent.ACTION_SCREEN_OFF), ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+        onDispose { runCatching { lockContext.unregisterReceiver(receiver) } }
     }
 
     // Turning the phone changes how much there is to scroll through. A stack dragged up in
@@ -1076,7 +1101,10 @@ fun HomeScreen(
                             val measured = measureKey(item)
                             itemHeights[measured] = coords.size.height
                             itemTops[measured] = coords.positionInWindow().y
-                            refreshFavBounds()
+                            // Edit layout scrolls, so every row moves every frame; working the
+                            // spans out then redrew the whole screen per frame (#236). Nothing
+                            // reads them until edit layout closes, and that moves the rows anyway.
+                            if (!editMode) refreshFavBounds()
                         }
                         .zIndex(if (draggingIndex == index) 1f else 0f)
                         .graphicsLayer {
@@ -1157,9 +1185,9 @@ fun HomeScreen(
                                 actions = widgetActions,
                                 homeIntentTick = homeIntentTick,
                                 modifier = Modifier
-                                    .offset(x = widgetOffsetXDp.dp)
+                                    .offset(x = (loneWidgetSides[item.id]?.second ?: widgetOffsetXDp).dp)
                                     .fillMaxWidth()
-                                    .padding(horizontal = widgetSidePaddingDp.dp),
+                                    .padding(horizontal = (loneWidgetSides[item.id]?.first ?: widgetSidePaddingDp).dp),
                                 onPlaceWithOthers = { id -> onSetWidgetLone(id, false) },
                             )
                             if (dragHandle != null) {
@@ -1344,6 +1372,25 @@ fun HomeScreen(
                             range = 80..900,
                             step = HEIGHT_STEP_DP,
                             onChange = { onSetLoneWidgetHeight(item.id, it) },
+                            contentColor = contentColor,
+                        )
+                        val sides = loneWidgetSides[item.id] ?: (widgetSidePaddingDp to widgetOffsetXDp)
+                        Spacer(Modifier.height(6.dp))
+                        StepperRow(
+                            label = stringResource(R.string.handle_widget_side_padding),
+                            value = sides.first,
+                            range = 0..96,
+                            step = PADDING_STEP_DP,
+                            onChange = { onSetLoneWidgetSides(item.id, it, sides.second) },
+                            contentColor = contentColor,
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        StepperRow(
+                            label = stringResource(R.string.handle_widget_offset_x),
+                            value = sides.second,
+                            range = -200..200,
+                            step = PADDING_STEP_DP,
+                            onChange = { onSetLoneWidgetSides(item.id, sides.first, it) },
                             contentColor = contentColor,
                         )
                     }

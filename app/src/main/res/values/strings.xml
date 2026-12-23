@@ -137,6 +137,10 @@
     <string name="settings_haptics_ignore_system">Vibrate with touch feedback off</string>
     <string name="settings_haptics_ignore_system_detail">Vibrates here even when touch feedback is off in Android\'s settings</string>
     <string name="settings_edge_side">Which edge opens the app list</string>
+    <string name="settings_strip_side">Where the A-Z strip shows</string>
+    <string name="settings_strip_side_detail">Same keeps the letters under the hand that opens the list. Mirror puts them on the far edge — with both edges in use, whichever one you did not touch.</string>
+    <string name="strip_side_same">Same</string>
+    <string name="strip_side_mirror">Mirror</string>
     <string name="settings_scrub_style">A-Z strip animation</string>
     <string name="scrub_style_bell">Bell</string>
     <string name="scrub_style_ripple">Ripple</string>
@@ -498,4 +502,24 @@
     <string name="context_rule_switch">Switched on by another app</string>
     <string name="context_rule_switch_why">An app like Tasker turns this on and off. Set it up in Settings → Home screen → Switches for other apps.</string>
     <string name="context_rule_switch_name">Switch name</string>
+    <string name="icon_picker_home_only">Home screen only</string>
+    <string name="settings_scroll_top_on_lock">Back to the top after locking</string>
+    <string name="settings_scroll_top_on_lock_detail">When the screen turns off, the home screen scrolls back to the top, as it does when you press Home</string>
+    <string name="widget_clock_weather_icons_none">Text only</string>
+    <string name="widget_clock_weather_icons_outline">Outline icons</string>
+    <string name="widget_clock_weather_icons_color">Color icons</string>
+    <string name="widget_clock_style">Clock style</string>
+    <string name="widget_clock_style_default">Default</string>
+    <string name="widget_clock_style_classic">Classic</string>
+    <string name="widget_clock_style_hairline">Hairline</string>
+    <string name="widget_clock_style_bold">Bold</string>
+    <string name="widget_clock_style_outline">Outline</string>
+    <string name="widget_clock_style_digital">Digital</string>
+    <string name="widget_clock_style_serif">Serif</string>
+    <string name="widget_clock_style_two_tone">Two-tone</string>
+    <string name="widget_clock_style_stacked">Stacked</string>
+    <string name="widget_clock_minutes_color">Minutes color</string>
+    <string name="widget_clock_minutes_same">Same as hours</string>
+    <string name="widget_clock_minutes_accent">Accent</string>
+    <string name="widget_clock_minutes_system">System theme</string>
 </resources>
